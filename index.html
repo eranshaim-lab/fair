@@ -9,24 +9,18 @@
 <script>
 // ===== הגדרות: זה החלק היחיד שצריך לערוך =====
 const CONFIG = {
-  // כתובת היעד. כל עוד היא ריקה, הדף עובד במצב בדיקה ומבקש כתובת בדף עצמו.
-  to: '',
+  // כתובת היעד. כדי לבדוק בלי לשלוח אליה, פותחים את הדף עם ?test=1 בסוף הכתובת.
+  to: 'elbitsystems@cvwebmail.com',
   title: 'הגשת מועמדות',
-  intro: 'ממלאים פרטים, מצרפים קבצים ושולחים מהמייל שלך.',
-  // השורה הראשונה בגוף המייל, וגם הנושא בטלפונים שתומכים בזה.
-  subject: 'מועמדות למשרה {job} | {name} | יריד גיוס',
-  // האם טלפון ואימייל הם שדות חובה: true או false.
-  required: { phone: false, email: false },
-  // התוכן הקבוע של המייל. שורה עם שדה שלא מולא לא תופיע במייל.
-  body: [
-    'מספר משרה: {job}',
-    'שם: {name}',
-    'טלפון: {phone}',
-    'אימייל: {email}',
-    '',
-    'שלום,',
-    'מצורפים {files} שלי, בהמשך לפגישה ביריד הגיוס.'
-  ],
+  intro: 'מזינים מספר משרה, מצרפים קבצים ושולחים מהמייל שלך.',
+  // נושא המייל. {job} הוא מספר המשרה שהוזן.
+  subject: '{job}',
+  // התוכן הקבוע של המייל.
+  body: 'יריד טכניון 231226',
+  // אייפון מוחק את הנושא כשהדף מצרף קבצים. לכן:
+  // 'mail'  = נפתח מייל מוכן עם נמען ונושא, והסטודנט מצרף את הקבצים במייל.
+  // 'share' = הקבצים מצורפים אוטומטית, והסטודנט כותב את הנושא ומדביק כתובת.
+  iphone: 'mail',
   maxMB: 15 // גודל מרבי לשני הקבצים יחד
 };
 </script>
@@ -42,7 +36,7 @@ p{margin:0}
 .intro{color:var(--mut);margin-bottom:20px}
 label,.lb{display:block;font-weight:600;margin:0 0 6px}
 .f{margin-bottom:18px}
-input[type=text],input[type=email],input[type=tel]{width:100%;font:inherit;padding:12px 14px;border:1px solid #84938d;border-radius:10px;background:#fff;color:var(--ink);min-height:50px}
+input[type=text],input[type=email]{width:100%;font:inherit;padding:12px 14px;border:1px solid #84938d;border-radius:10px;background:#fff;color:var(--ink);min-height:50px}
 #job{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .pick{position:relative;display:flex;align-items:center;gap:12px;background:#fff;border:1px dashed #84938d;border-radius:10px;padding:10px 14px;min-height:58px}
@@ -66,11 +60,11 @@ ol{margin:0;padding-inline-start:22px}li{margin-bottom:4px}
 .addr bdi{flex:1;font-weight:600;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 button{font:inherit;font-weight:700;border-radius:12px;border:0;min-height:56px;width:100%;padding:12px 16px;background:var(--acc);color:#fff;cursor:pointer}
 button.s{width:auto;min-height:44px;padding:8px 14px;font-size:16px;background:var(--soft);color:var(--acc)}
+button.wide{width:100%;min-height:52px;margin-top:10px}
 button.l{background:none;color:var(--acc);text-decoration:underline;font-weight:600;min-height:48px;margin-top:6px}
 #msg{margin-top:12px;font-weight:600}
 .priv{color:var(--mut);font-size:15px;margin-top:18px}
 #poster{text-align:center}#poster svg{width:min(80vw,380px);height:auto;background:#fff;border-radius:12px;margin:16px auto;display:block}
-#poster bdi{overflow-wrap:anywhere;font-size:15px}
 @media print{body{background:#fff}#poster button{display:none}#poster svg{width:14cm}#poster h1{font-size:44px}#poster p{font-size:24px}}
 </style>
 </head>
@@ -86,14 +80,9 @@ button.l{background:none;color:var(--acc);text-decoration:underline;font-weight:
     <p class="hint">שדות עם <span class="req">*</span> הם חובה.</p>
     <div class="f"><label for="job">מספר משרה<span class="req" id="r-job" aria-hidden="true"> *</span></label>
       <input type="text" id="job" inputmode="numeric" autocomplete="off" maxlength="20" aria-describedby="e-job"><p class="err" id="e-job" hidden></p></div>
-    <div class="f"><label for="name">שם מלא<span class="req" id="r-name" aria-hidden="true"> *</span></label>
-      <input type="text" id="name" autocomplete="name" maxlength="60" aria-describedby="e-name"><p class="err" id="e-name" hidden></p></div>
-    <div class="f"><label for="phone">טלפון<span class="req" id="r-phone" aria-hidden="true"> *</span></label>
-      <input type="tel" id="phone" dir="ltr" autocomplete="tel" maxlength="20" aria-describedby="e-phone"><p class="err" id="e-phone" hidden></p></div>
-    <div class="f"><label for="email">אימייל<span class="req" id="r-email" aria-hidden="true"> *</span></label>
-      <input type="email" id="email" dir="ltr" autocomplete="email" maxlength="100" aria-describedby="e-email"><p class="err" id="e-email" hidden></p></div>
     <label class="chk" id="wordrow" hidden><input type="checkbox" id="word"> הקבצים שלי בפורמט Word בלבד</label>
     <p class="note" id="wordnote" role="status" hidden>אין צורך לבחור קבצים כאן. את קובצי ה-Word מצרפים ישירות למייל, בשלב הבא.</p>
+    <p class="note" id="iosnote" hidden>את הקבצים מצרפים במייל שייפתח: קורות חיים (חובה) וגיליון ציונים (אם יש).</p>
     <div id="files">
     <div class="f"><span class="lb">קורות חיים<span class="req" id="r-cv" aria-hidden="true"> *</span></span>
       <div class="pick"><span class="n" id="n-cv">עדיף PDF</span><span class="b" aria-hidden="true">בחירת קובץ</span>
@@ -106,12 +95,13 @@ button.l{background:none;color:var(--acc);text-decoration:underline;font-weight:
     <section class="next"><h2>מה קורה אחרי הלחיצה</h2><ol id="steps"></ol>
       <div class="addr"><bdi dir="ltr" id="addr"></bdi><button type="button" class="s" id="cp">העתקה</button></div></section>
     <button id="go"></button>
+    <button type="button" class="s wide" id="gm" hidden>פתיחה באפליקציית Gmail</button>
     <p id="msg" role="status"></p>
     <button type="button" class="l" id="alt" hidden>לא הצליח? פתיחת מייל רגיל וצירוף ידני</button>
   </form>
   <p class="priv">הדף לא שומר ולא מעלה את הקבצים. הם נשלחים רק מהמייל שלך.</p>
 </main>
-<main id="poster" hidden><h1 id="ph"></h1><p>סורקים, ממלאים ושולחים</p><div id="qr"></div><bdi dir="ltr" id="purl"></bdi><button onclick="print()" style="margin-top:20px">הדפסה</button></main>
+<main id="poster" hidden><h1 id="ph"></h1><p>סורקים, ממלאים ושולחים</p><div id="qr"></div><button onclick="print()" style="margin-top:20px">הדפסה</button></main>
 <script>/* qrcode-generator, (c) Kazuhiko Arase, MIT License */
 var qrcode = function() {
 /**
@@ -1748,7 +1738,7 @@ if (q.has('qr')) {
   const url = location.origin + location.pathname.replace(/index\.html$/, '');
   const c = qrcode(0, 'M'); c.addData(url); c.make();
   $('qr').innerHTML = c.createSvgTag({ cellSize: 8, margin: 32, scalable: true });
-  $('purl').textContent = url; $('app').hidden = true; $('poster').hidden = false;
+  $('app').hidden = true; $('poster').hidden = false;
   return;
 }
 
@@ -1765,36 +1755,39 @@ const to = () => test ? $('tto').value.trim() : CONFIG.to;
 const MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', txt: 'text/plain' };
 const ext = f => { const m = /\.([a-z0-9]{1,5})$/i.exec(f.name.trim()); if (m) return m[1].toLowerCase(); return Object.keys(MIME).find(k => MIME[k] === f.type) || ''; };
 const clean = s => s.replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069\\/:*?"<>|]+/g, ' ').replace(/\.{2,}/g, '.').replace(/\s+/g, ' ').trim();
-const need = { job: true, name: true, phone: CONFIG.required.phone, email: CONFIG.required.email, cv: true, gr: false };
-const val = () => ({ job: clean($('job').value), name: clean($('name').value), phone: clean($('phone').value), email: $('email').value.trim() });
+const need = { job: true, cv: true, gr: false };
+const val = () => ({ job: clean($('job').value) });
 const wordOnly = () => android && $('word').checked;
-const fill = (s, v) => s.replace(/\{(job|name|phone|email|files)\}/g, (_, k) => v[k]);
-const raw = () => wordOnly() ? {} : { cv: $('cv').files[0], gr: $('gr').files[0] };
+const iosMail = ios && ((test && q.get('iphone')) || CONFIG.iphone) !== 'share';
+const manual = () => iosMail || wordOnly(); // הקבצים מצורפים במייל ולא בדף
+const fill = (s, v) => s.replace(/\{job\}/g, v.job);
+const raw = () => manual() ? {} : { cv: $('cv').files[0], gr: $('gr').files[0] };
 
-// מספר המשרה והשם נכנסים גם לשמות הקבצים, כך שהם מגיעים תמיד
-const pack = v => [['cv', 'קורות חיים'], ['gr', 'גיליון ציונים']].filter(([id]) => raw()[id]).map(([id, label]) => {
-  const f = raw()[id], e = ext(f);
-  return new File([f], [v.job, v.name, label].join(' - ') + (e ? '.' + e : ''), { type: MIME[e] || f.type });
+// שמות הקבצים נשארים בדיוק כפי שהועלו. רק סוג הקובץ מתוקן, אם הטלפון לא דיווח עליו.
+const pack = () => ['cv', 'gr'].map(id => raw()[id]).filter(Boolean).map(f => {
+  const type = MIME[ext(f)] || f.type;
+  return type === f.type ? f : new File([f], f.name, { type });
 });
 const message = () => {
-  const v = val(); v.files = wordOnly() ? 'הקבצים' : raw().gr ? 'קורות החיים וגיליון הציונים' : 'קורות החיים';
-  const subject = fill(CONFIG.subject, v);
-  let body = subject + '\n\n' + CONFIG.body.filter(l => (l.match(/\{(phone|email)\}/g) || []).every(m => v[m.slice(1, -1)])).map(l => fill(l, v)).join('\n');
+  const v = val(), subject = fill(CONFIG.subject, v);
+  let body = fill(CONFIG.body, v);
+  // באייפון הנושא נמחק כשמשתפים קבצים, ולכן שם מספר המשרה נכנס גם לגוף
+  if (ios && mode() === 'share') body = v.job + '\n' + body;
   if (test) body += '\n\n[בדיקה] ' + mode() + ' | ' + ua;
   return { subject, body };
 };
 
 let forced = '';
-const blocked = f => f && android && !MIME[ext(f)];
+const blocked = f => f && android && (!/[^.]\.[a-z0-9]+$/i.test(f.name) || f.name.includes('..') || f.name !== f.name.trim() || !MIME[ext(f)]);
 function reason() {
-  if (wordOnly()) return 'word';
+  if (manual()) return 'manual';
   if (forced) return forced;
   const { cv, gr } = raw();
   if (!ios && !android) return 'במחשב הקבצים לא מצורפים אוטומטית. המייל ייפתח מוכן, וצריך לצרף אליו את הקבצים.';
   let ok = false;
   try { ok = !!navigator.share && navigator.canShare({ files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] }); } catch (_) {}
   if (!ok) return 'הדפדפן הזה לא מצרף קבצים אוטומטית. אפשר לפתוח את הדף ב-' + (ios ? 'Safari' : 'Chrome') + ', או להמשיך כאן ולצרף את הקבצים ידנית במייל.';
-  if (blocked(cv) || blocked(gr)) return 'באנדרואיד אי אפשר לצרף אוטומטית את סוג הקובץ הזה. הכי פשוט לבחור PDF. אפשר גם להמשיך כך ולצרף את הקבצים ידנית במייל.';
+  if (blocked(cv) || blocked(gr)) return 'באנדרואיד אי אפשר לצרף אוטומטית את הקובץ הזה, בגלל הסוג או השם שלו. הכי פשוט לבחור PDF. אפשר גם להמשיך כך ולצרף את הקבצים ידנית במייל.';
   return '';
 }
 const mode = () => reason() ? 'mailto' : 'share';
@@ -1802,13 +1795,13 @@ const mode = () => reason() ? 'mailto' : 'share';
 function render() {
   const r = reason(), v = val();
   const w = wordOnly();
-  $('why').hidden = !r || w; $('why').textContent = r;
+  $('why').hidden = !r || manual(); $('why').textContent = r;
   $('wordnote').hidden = !w; $('files').classList.toggle('off', w);
   ['cv', 'gr'].forEach(i => { $(i).disabled = w; });
   Object.keys(need).forEach(k => { const on = need[k] && !(w && k === 'cv'); $('r-' + k).hidden = !on; $(k).setAttribute('aria-required', on); });
   const steps = r
-    ? ['נפתח מייל מוכן, עם הכתובת והטקסט.', 'מצרפים למייל את קורות החיים, ואם יש גם גיליון ציונים.', 'לוחצים "שלח".']
-    : ['בוחרים את אפליקציית המייל שלך. הקבצים כבר מצורפים.', 'מדביקים בשדה "אל" את הכתובת. היא כבר הועתקה.', 'לוחצים "שלח".' + (ios ? ' אם שואלים על נושא ריק, שולחים בכל זאת.' : '')];
+    ? ['נפתח מייל מוכן, עם הכתובת ומספר המשרה.', 'מצרפים למייל את קורות החיים, ואם יש גם גיליון ציונים.', 'לוחצים "שלח".']
+    : ['בוחרים את אפליקציית המייל שלך. הקבצים כבר מצורפים.', 'מדביקים בשדה "אל" את הכתובת. היא כבר הועתקה.', ...(ios ? ['כותבים בשדה "נושא" את מספר המשרה' + (v.job ? ': ' + v.job : '') + '.'] : []), 'לוחצים "שלח".'];
   $('steps').replaceChildren(...steps.map(s => Object.assign(document.createElement('li'), { textContent: s })));
   $('addr').textContent = to() || 'לא הוגדרה כתובת';
   $('go').textContent = v.job ? 'שליחת מועמדות למשרה ' + v.job : 'שליחת מועמדות';
@@ -1820,10 +1813,8 @@ function setErr(id, t) {
 }
 function validate() {
   const v = val(), f = raw(), errs = {
-    job: v.job ? '' : 'צריך להזין מספר משרה', name: v.name ? '' : 'צריך להזין שם',
-    phone: !v.phone ? (need.phone ? 'צריך להזין טלפון' : '') : /^[+\d][\d\s().-]*$/.test(v.phone) && v.phone.replace(/\D/g, '').length >= 9 ? '' : 'מספר הטלפון לא נראה תקין',
-    email: !v.email ? (need.email ? 'צריך להזין אימייל' : '') : /^\S+@\S+\.\S+$/.test(v.email) ? '' : 'כתובת האימייל לא נראית תקינה',
-    cv: wordOnly() ? '' : f.cv ? (f.cv.size ? '' : 'הקובץ ריק, צריך לבחור אחר') : 'צריך לבחור קובץ קורות חיים',
+    job: v.job ? '' : 'צריך להזין מספר משרה',
+    cv: manual() ? '' : f.cv ? (f.cv.size ? '' : 'הקובץ ריק, צריך לבחור אחר') : 'צריך לבחור קובץ קורות חיים',
     gr: f.gr && !f.gr.size ? 'הקובץ ריק, צריך לבחור אחר' : '' };
   if (!errs.cv && !errs.gr && (f.cv ? f.cv.size : 0) + (f.gr ? f.gr.size : 0) > CONFIG.maxMB * 1048576) errs[f.gr ? 'gr' : 'cv'] = 'הקבצים גדולים מ-' + CONFIG.maxMB + 'MB. צריך לבחור קבצים קטנים יותר.';
   Object.keys(errs).forEach(k => setErr(k, errs[k]));
@@ -1844,10 +1835,11 @@ function copyNow(t) {
 }
 async function copy(t) { if (copyNow(t)) return true; try { await navigator.clipboard.writeText(t); return true; } catch (_) { return false; } }
 
-function openMail() {
+function openMail(gmail) {
   const m = message(), enc = s => encodeURIComponent(s.replace(/\n/g, '\r\n'));
   say('המייל נפתח. לא לשכוח לצרף את הקבצים.');
-  location.href = 'mailto:' + encodeURIComponent(to()).replace('%40', '@') + '?subject=' + enc(m.subject) + '&body=' + enc(m.body);
+  if (gmail === true) location.href = 'googlegmail:///co?to=' + enc(to()) + '&subject=' + enc(m.subject) + '&body=' + enc(m.body);
+  else location.href = 'mailto:' + encodeURIComponent(to()).replace('%40', '@') + '?subject=' + enc(m.subject) + '&body=' + enc(m.body);
 }
 
 let busy = false;
@@ -1858,7 +1850,7 @@ $('form').addEventListener('submit', async ev => {
   const m = message(), copied = copyNow(to());
   busy = true;
   try {
-    const p = navigator.share({ files: pack(val()), title: m.subject, text: m.body });
+    const p = navigator.share({ files: pack(), title: m.subject, text: m.body });
     if (!copied) copy(to());
     await p;
     say('אם לחצת "שלח" במייל, סיימת. אם הכתובת לא הודבקה, אפשר להעתיק אותה כאן למעלה.');
@@ -1871,7 +1863,7 @@ $('form').addEventListener('submit', async ev => {
 });
 $('alt').addEventListener('click', () => { if (validate()) openMail(); });
 $('cp').addEventListener('click', async () => { const ok = to() && await copy(to()); $('cp').textContent = ok ? 'הועתק' : 'לא הועתק'; setTimeout(() => { $('cp').textContent = 'העתקה'; }, 1500); });
-['job', 'name', 'phone', 'email'].forEach(i => $(i).addEventListener('input', () => { setErr(i, ''); render(); }));
+['job'].forEach(i => $(i).addEventListener('input', () => { setErr(i, ''); render(); }));
 [['cv', 'עדיף PDF'], ['gr', 'PDF או צילום']].forEach(([i, ph]) => $(i).addEventListener('change', () => {
   let f = $(i).files[0];
   // קובץ Word באנדרואיד: מסמנים את התיבה במקום המשתמש, כי הדף לא יכול לצרף אותו
@@ -1880,6 +1872,8 @@ $('cp').addEventListener('click', async () => { const ok = to() && await copy(to
   forced = ''; setErr(i, ''); say(''); render();
 }));
 $('wordrow').hidden = !android;
+$('files').hidden = iosMail; $('iosnote').hidden = $('gm').hidden = !iosMail;
+$('gm').addEventListener('click', () => { if (validate()) openMail(true); });
 $('word').addEventListener('change', () => { forced = ''; say(''); ['cv', 'gr'].forEach(k => setErr(k, '')); render(); });
 $('tto').addEventListener('input', () => { store.set('test_to', to()); render(); });
 render();
