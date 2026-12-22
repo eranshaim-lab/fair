@@ -56,11 +56,11 @@ input[dir=ltr]{text-align:right}
 .note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:12px 14px;margin-bottom:18px;font-size:16px}
 .next{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:4px 0 16px}
 ol{margin:0;padding-inline-start:22px}li{margin-bottom:4px}
-.addr{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.addr bdi{flex:1;font-weight:600;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.addr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.addr bdi{flex:1 1 auto;font-weight:600;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 button{font:inherit;font-weight:700;border-radius:12px;border:0;min-height:56px;width:100%;padding:12px 16px;background:var(--acc);color:#fff;cursor:pointer}
 button.s{width:auto;min-height:44px;padding:8px 14px;font-size:16px;background:var(--soft);color:var(--acc)}
-button.wide{width:100%;min-height:52px;margin-top:10px}
+#apps button{margin-bottom:10px}
 button.l{background:none;color:var(--acc);text-decoration:underline;font-weight:600;min-height:48px;margin-top:6px}
 #msg{margin-top:12px;font-weight:600}
 .priv{color:var(--mut);font-size:15px;margin-top:18px}
@@ -92,10 +92,15 @@ button.l{background:none;color:var(--acc);text-decoration:underline;font-weight:
       <input type="file" id="gr" aria-label="גיליון ציונים, בחירת קובץ" aria-describedby="n-gr e-gr"></div><p class="err" id="e-gr" hidden></p></div>
     </div>
     <p class="note" id="why" role="status" hidden></p>
-    <section class="next"><h2>מה קורה אחרי הלחיצה</h2><ol id="steps"></ol>
+    <section class="next"><h2 id="next-h">מה קורה אחרי הלחיצה</h2><ol id="steps"></ol>
       <div class="addr"><bdi dir="ltr" id="addr"></bdi><button type="button" class="s" id="cp">העתקה</button></div></section>
     <button id="go"></button>
-    <button type="button" class="s wide" id="gm" hidden>פתיחה באפליקציית Gmail</button>
+    <div id="apps" role="group" aria-labelledby="apps-h" hidden>
+      <h2 id="apps-h"></h2>
+      <button type="button" data-app="gmail">Gmail</button>
+      <button type="button" data-app="mail">Mail של אייפון</button>
+      <button type="button" data-app="outlook">Outlook</button>
+    </div>
     <p id="msg" role="status"></p>
     <button type="button" class="l" id="alt" hidden>לא הצליח? פתיחת מייל רגיל וצירוף ידני</button>
   </form>
@@ -1800,10 +1805,11 @@ function render() {
   ['cv', 'gr'].forEach(i => { $(i).disabled = w; });
   Object.keys(need).forEach(k => { const on = need[k] && !(w && k === 'cv'); $('r-' + k).hidden = !on; $(k).setAttribute('aria-required', on); });
   const steps = r
-    ? ['נפתח מייל מוכן, עם הכתובת ומספר המשרה.', 'מצרפים למייל את קורות החיים, ואם יש גם גיליון ציונים.', 'לוחצים "שלח".']
+    ? [(iosMail ? 'בוחרים את אפליקציית המייל שלך. ' : '') + 'נפתח מייל מוכן, עם הכתובת ומספר המשרה.', 'מצרפים למייל את קורות החיים, ואם יש גם גיליון ציונים.', 'לוחצים "שלח".']
     : ['בוחרים את אפליקציית המייל שלך. הקבצים כבר מצורפים.', 'מדביקים בשדה "אל" את הכתובת. היא כבר הועתקה.', ...(ios ? ['כותבים בשדה "נושא" את מספר המשרה' + (v.job ? ': ' + v.job : '') + '.'] : []), 'לוחצים "שלח".'];
   $('steps').replaceChildren(...steps.map(s => Object.assign(document.createElement('li'), { textContent: s })));
   $('addr').textContent = to() || 'לא הוגדרה כתובת';
+  $('apps-h').textContent = (v.job ? 'שליחת מועמדות למשרה ' + v.job : 'שליחת מועמדות') + ' דרך:';
   $('go').textContent = v.job ? 'שליחת מועמדות למשרה ' + v.job : 'שליחת מועמדות';
 }
 
@@ -1835,10 +1841,12 @@ function copyNow(t) {
 }
 async function copy(t) { if (copyNow(t)) return true; try { await navigator.clipboard.writeText(t); return true; } catch (_) { return false; } }
 
-function openMail(gmail) {
+function openMail(app) {
   const m = message(), enc = s => encodeURIComponent(s.replace(/\n/g, '\r\n'));
-  say('המייל נפתח. לא לשכוח לצרף את הקבצים.');
-  if (gmail === true) location.href = 'googlegmail:///co?to=' + enc(to()) + '&subject=' + enc(m.subject) + '&body=' + enc(m.body);
+  say(iosMail ? 'במייל שנפתח מצרפים את הקבצים ושולחים. אם לא נפתח מייל, חוזרים לכאן ולוחצים שוב או בוחרים אפליקציה אחרת.' : 'המייל נפתח. לא לשכוח לצרף את הקבצים.');
+  const args = 'to=' + enc(to()) + '&subject=' + enc(m.subject) + '&body=' + enc(m.body);
+  if (app === 'gmail') location.href = 'googlegmail:///co?' + args;
+  else if (app === 'outlook') location.href = 'ms-outlook://compose?' + args;
   else location.href = 'mailto:' + encodeURIComponent(to()).replace('%40', '@') + '?subject=' + enc(m.subject) + '&body=' + enc(m.body);
 }
 
@@ -1846,6 +1854,7 @@ let busy = false;
 $('form').addEventListener('submit', async ev => {
   ev.preventDefault();
   if (busy || !validate()) return;
+  if (iosMail) return say('עכשיו בוחרים את אפליקציית המייל שלך.');
   if (mode() === 'mailto') return openMail();
   const m = message(), copied = copyNow(to());
   busy = true;
@@ -1872,8 +1881,9 @@ $('cp').addEventListener('click', async () => { const ok = to() && await copy(to
   forced = ''; setErr(i, ''); say(''); render();
 }));
 $('wordrow').hidden = !android;
-$('files').hidden = iosMail; $('iosnote').hidden = $('gm').hidden = !iosMail;
-$('gm').addEventListener('click', () => { if (validate()) openMail(true); });
+if (iosMail) $('next-h').textContent = 'איך שולחים';
+$('files').hidden = $('go').hidden = iosMail; $('iosnote').hidden = $('apps').hidden = !iosMail;
+document.querySelectorAll('[data-app]').forEach(b => b.addEventListener('click', () => { if (validate()) openMail(b.dataset.app); }));
 $('word').addEventListener('change', () => { forced = ''; say(''); ['cv', 'gr'].forEach(k => setErr(k, '')); render(); });
 $('tto').addEventListener('input', () => { store.set('test_to', to()); render(); });
 render();
